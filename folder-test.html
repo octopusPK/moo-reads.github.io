@@ -1,0 +1,122 @@
+# Calibre folder-access test page
+
+Save the code below as `folder-test.html`, host it somewhere HTTPS (GitHub Pages works, or any static host), open it in Chrome on the tablet, and run the two tests:
+
+1. Tap "Pick Calibre folder," choose the Syncthing-synced Calibre folder. It counts epub/pdf/cbz/cbr files recursively and checks for metadata.db.
+2. Close the page completely, reopen it, tap "Reopen saved folder." Note what happens: silent access, a permission prompt, or a dead handle.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibre Folder Access Test</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1.5rem; line-height: 1.5; }
+  button { font-size: 1.1rem; padding: 0.8rem 1.2rem; margin: 0.4rem 0; display: block; }
+  #log { white-space: pre-wrap; background: #f4f4f4; padding: 1rem; border-radius: 8px; }
+  @media (prefers-color-scheme: dark) { body { background:#111; color:#eee; } #log { background:#222; } }
+</style>
+</head>
+<body>
+<h1>Calibre Folder Access Test</h1>
+<p>Test 1: pick the folder. Test 2: close this page completely, reopen it, and tap
+"Reopen saved folder" — see whether it remembers, asks permission, or makes you pick again.</p>
+
+<button id="pick">1. Pick Calibre folder</button>
+<button id="reopen">2. Reopen saved folder</button>
+<div id="log">Ready.</div>
+
+<script>
+const logEl = document.getElementById('log');
+const log = (msg) => { logEl.textContent += '\n' + msg; };
+const BOOK_EXTS = ['.epub', '.pdf', '.cbz', '.cbr'];
+
+function idb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('folder-test', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('handles');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveHandle(handle) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('handles', 'readwrite');
+    tx.objectStore('handles').put(handle, 'calibre');
+    tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+  });
+}
+async function loadHandle() {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('handles').objectStore('handles').get('calibre');
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function scan(dir, counts, depth = 0) {
+  for await (const entry of dir.values()) {
+    if (entry.kind === 'directory') {
+      if (depth < 6) await scan(entry, counts, depth + 1);
+    } else {
+      const name = entry.name.toLowerCase();
+      for (const ext of BOOK_EXTS) if (name.endsWith(ext)) counts[ext]++;
+      if (name === 'metadata.db') counts.metadata = true;
+    }
+  }
+}
+
+async function report(handle, label) {
+  log(label + ': folder "' + handle.name + '"');
+  const counts = { '.epub': 0, '.pdf': 0, '.cbz': 0, '.cbr': 0, metadata: false };
+  const start = performance.now();
+  await scan(handle, counts);
+  const secs = ((performance.now() - start) / 1000).toFixed(1);
+  log('Scan took ' + secs + 's');
+  log('EPUB: ' + counts['.epub'] + '  PDF: ' + counts['.pdf'] +
+      '  CBZ: ' + counts['.cbz'] + '  CBR: ' + counts['.cbr']);
+  log('metadata.db found: ' + (counts.metadata ? 'yes' : 'no'));
+}
+
+document.getElementById('pick').addEventListener('click', async () => {
+  try {
+    if (!window.showDirectoryPicker) { log('showDirectoryPicker is NOT available in this browser.'); return; }
+    const handle = await window.showDirectoryPicker();
+    await saveHandle(handle);
+    log('Handle saved to IndexedDB.');
+    await report(handle, 'Picked');
+  } catch (e) { log('Pick failed: ' + e.name + ' — ' + e.message); }
+});
+
+document.getElementById('reopen').addEventListener('click', async () => {
+  try {
+    const handle = await loadHandle();
+    if (!handle) { log('No saved handle found. Pick the folder first.'); return; }
+    log('Saved handle found: "' + handle.name + '"');
+    let perm = await handle.queryPermission({ mode: 'read' });
+    log('Permission state on reopen: ' + perm);
+    if (perm !== 'granted') {
+      perm = await handle.requestPermission({ mode: 'read' });
+      log('After requestPermission: ' + perm);
+    }
+    if (perm === 'granted') await report(handle, 'Reopened');
+    else log('Permission not granted — would need to pick again.');
+  } catch (e) { log('Reopen failed: ' + e.name + ' — ' + e.message); }
+});
+
+log('showDirectoryPicker available: ' + !!window.showDirectoryPicker);
+log('Secure context: ' + window.isSecureContext);
+</script>
+</body>
+</html>
+```
+
+## What the results mean
+
+- **Reopen works silently or with one permission tap** → the PWA route is viable as designed.
+- **Handle dead / must re-pick every time** → still usable, but the app needs a "pick your library" step on every launch; decide if that's acceptable.
+- **showDirectoryPicker unavailable** → check Chrome version (needs 132+) and that the page is HTTPS.
