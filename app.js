@@ -32,41 +32,23 @@ async function loadHandle() {
 let libraryDir = null;
 let allBooks = [];
 
-async function enterLibrary(dirHandle) {
-  libraryDir = dirHandle;
-  chooseBtn.classList.add('hidden');
-  openBtn.classList.add('hidden');
-  status('Reading library database…');
-
+status('Reading library database…');
+try {
   const dbHandle = await dirHandle.getFileHandle('metadata.db');
   const dbFile = await dbHandle.getFile();
   const buf = new Uint8Array(await dbFile.arrayBuffer());
+  status('Database file read (' + (buf.length/1024/1024).toFixed(1) + ' MB). Loading sql.js…');
 
   const SQL = await initSqlJs({
     locateFile: (f) =>
       'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/' + f,
   });
+  status('sql.js loaded. Querying…');
   const db = new SQL.Database(buf);
-
-  // One row per book, formats gathered with GROUP_CONCAT.
-  const res = db.exec(`
-    SELECT b.id, b.title, b.author_sort, b.path, b.has_cover,
-           GROUP_CONCAT(d.format) AS formats
-    FROM books b
-    LEFT JOIN data d ON d.book = b.id
-    GROUP BY b.id
-    ORDER BY b.author_sort, b.title
-  `);
-
-  const cols = res[0].columns;
-  allBooks = res[0].values.map((row) =>
-    Object.fromEntries(row.map((v, i) => [cols[i], v])));
-
-  status(allBooks.length + ' books. Tap one to open (reader comes in Step 3).');
-  document.getElementById('search').classList.remove('hidden');
-  renderBooks(allBooks);
+  // ...query and render as before
+} catch (e) {
+  status('Database step failed: ' + e.name + ' — ' + e.message);
 }
-
 chooseBtn.addEventListener('click', async () => {
   try {
     const handle = await window.showDirectoryPicker();
