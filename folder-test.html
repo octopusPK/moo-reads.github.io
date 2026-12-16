@@ -1,10 +1,3 @@
-# Calibre folder-access test page
-
-Save the code below as `folder-test.html`, host it somewhere HTTPS (GitHub Pages works, or any static host), open it in Chrome on the tablet, and run the two tests:
-
-1. Tap "Pick Calibre folder," choose the Syncthing-synced Calibre folder. It counts epub/pdf/cbz/cbr files recursively and checks for metadata.db.
-2. Close the page completely, reopen it, tap "Reopen saved folder." Note what happens: silent access, a permission prompt, or a dead handle.
-
 ```html
 <!DOCTYPE html>
 <html lang="en">
@@ -113,10 +106,3 @@ log('Secure context: ' + window.isSecureContext);
 </script>
 </body>
 </html>
-```
-
-## What the results mean
-
-- **Reopen works silently or with one permission tap** → the PWA route is viable as designed.
-- **Handle dead / must re-pick every time** → still usable, but the app needs a "pick your library" step on every launch; decide if that's acceptable.
-- **showDirectoryPicker unavailable** → check Chrome version (needs 132+) and that the page is HTTPS.
