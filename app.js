@@ -75,6 +75,7 @@ async function enterLibrary(dirHandle) {
     status('Database step failed: ' + e.name + ' — ' + e.message);
   }
 }
+
 chooseBtn.addEventListener('click', async () => {
   try {
     const handle = await window.showDirectoryPicker();
@@ -100,7 +101,6 @@ const searchEl = document.getElementById('search');
 
 function renderBooks(books) {
   libraryEl.innerHTML = '';
-  // Cap the first render; search narrows it down.
   for (const book of books.slice(0, 200)) {
     const row = document.createElement('div');
     row.className = 'book';
@@ -123,7 +123,6 @@ function renderBooks(books) {
   observeCovers();
 }
 
-// Covers load only when their row scrolls into view.
 const coverObserver = new IntersectionObserver(async (entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
@@ -142,7 +141,6 @@ function observeCovers() {
     .forEach((img) => coverObserver.observe(img));
 }
 
-// Walk the directory handle by path segments: "Author/Title (123)/cover.jpg"
 async function fileUrlFromPath(path) {
   let dir = libraryDir;
   const parts = path.split('/');
