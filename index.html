@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibre Reader</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1a2e">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem;
+         background: #1a1a2e; color: #eee; }
+  button { font-size: 1.2rem; padding: 1rem 1.5rem; border-radius: 12px;
+           border: none; background: #e94560; color: white; width: 100%; }
+  #status { margin-top: 1rem; opacity: 0.85; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Calibre Reader</h1>
+<button id="choose" class="hidden">Choose your Calibre folder</button>
+<button id="open" class="hidden">Open my library</button>
+<div id="status">Loading…</div>
+<div id="library"></div>
+<script src="app.js"></script>
+</body>
+</html>
