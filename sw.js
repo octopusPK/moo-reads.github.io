@@ -1,4 +1,4 @@
-const CACHE = 'reader-v1';
+const CACHE = 'reader-v2';
 const ASSETS = ['./', './index.html', './app.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
