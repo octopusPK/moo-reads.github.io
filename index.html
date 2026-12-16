@@ -13,6 +13,13 @@
            border: none; background: #e94560; color: white; width: 100%; }
   #status { margin-top: 1rem; opacity: 0.85; }
   .hidden { display: none; }
+  .book { display:flex; gap:1rem; padding:0.7rem 0; border-bottom:1px solid #333; }
+.book img { width:48px; height:72px; object-fit:cover; border-radius:4px;
+            background:#333; flex:none; }
+.book .title { font-weight:600; }
+.book .author { opacity:0.8; font-size:0.95rem; }
+.badge { display:inline-block; font-size:0.75rem; padding:0.1rem 0.45rem;
+         border:1px solid #e94560; border-radius:999px; margin-right:0.3rem; }
 </style>
 </head>
 <body>
@@ -20,6 +27,10 @@
 <button id="choose" class="hidden">Choose your Calibre folder</button>
 <button id="open" class="hidden">Open my library</button>
 <div id="status">Loading…</div>
+<div id="library"></div>
+  <input id="search" type="search" placeholder="Search title or author…"
+       class="hidden" style="width:100%;font-size:1.1rem;padding:0.8rem;
+       border-radius:12px;border:none;margin-bottom:1rem;">
 <div id="library"></div>
 <script src="app.js"></script>
 </body>
