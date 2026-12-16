@@ -29,21 +29,42 @@ async function loadHandle() {
   });
 }
 
-// --- library entry point (Step 2 fills this in) ---
+let libraryDir = null;
+let allBooks = [];
+
 async function enterLibrary(dirHandle) {
-  status('Library open: "' + dirHandle.name + '". Step 2 will list books here.');
+  libraryDir = dirHandle;
   chooseBtn.classList.add('hidden');
   openBtn.classList.add('hidden');
-  // Prove metadata.db is reachable without scanning the tree:
-  try {
-    const dbHandle = await dirHandle.getFileHandle('metadata.db');
-    const dbFile = await dbHandle.getFile();
-    status('Library open. metadata.db found, ' +
-      (dbFile.size / 1024 / 1024).toFixed(1) + ' MB. Ready for Step 2.');
-  } catch (e) {
-    status('Folder opened, but no metadata.db at the top level. ' +
-      'Did you pick the Calibre library root?');
-  }
+  status('Reading library database…');
+
+  const dbHandle = await dirHandle.getFileHandle('metadata.db');
+  const dbFile = await dbHandle.getFile();
+  const buf = new Uint8Array(await dbFile.arrayBuffer());
+
+  const SQL = await initSqlJs({
+    locateFile: (f) =>
+      'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/' + f,
+  });
+  const db = new SQL.Database(buf);
+
+  // One row per book, formats gathered with GROUP_CONCAT.
+  const res = db.exec(`
+    SELECT b.id, b.title, b.author_sort, b.path, b.has_cover,
+           GROUP_CONCAT(d.format) AS formats
+    FROM books b
+    LEFT JOIN data d ON d.book = b.id
+    GROUP BY b.id
+    ORDER BY b.author_sort, b.title
+  `);
+
+  const cols = res[0].columns;
+  allBooks = res[0].values.map((row) =>
+    Object.fromEntries(row.map((v, i) => [cols[i], v])));
+
+  status(allBooks.length + ' books. Tap one to open (reader comes in Step 3).');
+  document.getElementById('search').classList.remove('hidden');
+  renderBooks(allBooks);
 }
 
 chooseBtn.addEventListener('click', async () => {
