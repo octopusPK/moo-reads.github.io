@@ -1,3 +1,8 @@
+window.addEventListener('error', (e) => {
+  document.getElementById('status').textContent =
+    'Error: ' + e.message + ' (line ' + e.lineno + ')';
+});
+
 const statusEl = document.getElementById('status');
 const chooseBtn = document.getElementById('choose');
 const openBtn = document.getElementById('open');
