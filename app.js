@@ -87,6 +87,71 @@ openBtn.addEventListener('click', async () => {
   } catch (e) { status('Could not reopen folder: ' + e.message); }
 });
 
+const libraryEl = document.getElementById('library');
+const searchEl = document.getElementById('search');
+
+function renderBooks(books) {
+  libraryEl.innerHTML = '';
+  // Cap the first render; search narrows it down.
+  for (const book of books.slice(0, 200)) {
+    const row = document.createElement('div');
+    row.className = 'book';
+    const badges = (book.formats || '')
+      .split(',').filter(Boolean)
+      .map((f) => `<span class="badge">${f}</span>`).join('');
+    row.innerHTML = `
+      <img alt="" data-path="${book.path}" data-cover="${book.has_cover}">
+      <div>
+        <div class="title"></div>
+        <div class="author"></div>
+        <div>${badges}</div>
+      </div>`;
+    row.querySelector('.title').textContent = book.title;
+    row.querySelector('.author').textContent = book.author_sort;
+    row.addEventListener('click', () =>
+      status('"' + book.title + '" — reader arrives in Step 3.'));
+    libraryEl.appendChild(row);
+  }
+  observeCovers();
+}
+
+// Covers load only when their row scrolls into view.
+const coverObserver = new IntersectionObserver(async (entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const img = entry.target;
+    coverObserver.unobserve(img);
+    if (img.dataset.cover !== '1') continue;
+    try {
+      const url = await fileUrlFromPath(img.dataset.path + '/cover.jpg');
+      if (url) img.src = url;
+    } catch (e) { /* missing cover: leave the grey box */ }
+  }
+}, { rootMargin: '200px' });
+
+function observeCovers() {
+  libraryEl.querySelectorAll('img[data-path]')
+    .forEach((img) => coverObserver.observe(img));
+}
+
+// Walk the directory handle by path segments: "Author/Title (123)/cover.jpg"
+async function fileUrlFromPath(path) {
+  let dir = libraryDir;
+  const parts = path.split('/');
+  for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part);
+  const fh = await dir.getFileHandle(parts[parts.length - 1]);
+  const file = await fh.getFile();
+  return URL.createObjectURL(file);
+}
+
+searchEl.addEventListener('input', () => {
+  const q = searchEl.value.trim().toLowerCase();
+  if (!q) { renderBooks(allBooks); return; }
+  renderBooks(allBooks.filter((b) =>
+    b.title.toLowerCase().includes(q) ||
+    (b.author_sort || '').toLowerCase().includes(q)));
+});
+
 // --- startup: which button state? ---
 (async () => {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
